@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>LiftLog — 5-Day Split</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@300;400;500&display=swap');
+  :root {
+    --bg:#0a0a0a;--surface:#141414;--surface2:#1c1c1c;--border:#2a2a2a;
+    --accent:#e8ff3e;--accent2:#ff6b35;--text:#f0f0f0;--muted:#666;
+    --success:#3effa0;--danger:#ff3e3e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;min-height:100vh;max-width:480px;margin:0 auto;padding-bottom:80px;}
+  header{padding:20px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;background:var(--bg);position:sticky;top:0;z-index:100;}
+  .logo{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;letter-spacing:-0.5px;line-height:1;}
+  .logo span{color:var(--accent);}
+  .week-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;font-weight:500;}
+  .day-strip{display:flex;gap:6px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+  .day-strip::-webkit-scrollbar{display:none;}
+  .day-btn{flex-shrink:0;padding:8px 12px;border-radius:6px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.5px;cursor:pointer;transition:all 0.15s;text-align:center;user-select:none;}
+  .day-btn .day-name{font-size:10px;display:block;opacity:0.7;}
+  .day-btn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+  .day-btn.rest{border-style:dashed;}
+  .page{display:none;padding:16px;}
+  .page.active{display:block;}
+  .workout-title{font-family:'Barlow Condensed',sans-serif;font-size:36px;font-weight:900;line-height:1;text-transform:uppercase;letter-spacing:-1px;}
+  .workout-sub{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-top:4px;margin-bottom:16px;}
+  .rest-card{background:var(--surface);border:1px dashed var(--border);border-radius:10px;padding:32px 20px;text-align:center;}
+  .rest-card .rest-icon{font-size:40px;margin-bottom:12px;}
+  .rest-card h3{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;color:var(--muted);}
+  .rest-card p{font-size:13px;color:var(--muted);margin-top:6px;}
+  .exercise-block{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;}
+  .exercise-header{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;}
+  .exercise-name{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;flex:1;}
+  .exercise-meta{font-size:11px;color:var(--muted);text-align:right;margin-right:10px;}
+  .expand-icon{color:var(--muted);font-size:16px;transition:transform 0.2s;}
+  .exercise-block.open .expand-icon{transform:rotate(180deg);}
+  .set-log{display:none;padding:0 14px 14px;border-top:1px solid var(--border);}
+  .exercise-block.open .set-log{display:block;}
+  .set-col-labels{display:grid;grid-template-columns:32px 1fr 1fr 40px;gap:8px;margin-top:10px;}
+  .col-label{font-size:10px;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:1px;}
+  .set-row{display:grid;grid-template-columns:32px 1fr 1fr 40px;gap:8px;align-items:center;margin-top:8px;}
+  .set-label{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;color:var(--muted);text-align:center;}
+  .set-input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:14px;font-family:'Barlow',sans-serif;width:100%;text-align:center;transition:border-color 0.15s;}
+  .set-input:focus{outline:none;border-color:var(--accent);}
+  .set-input::placeholder{color:var(--muted);font-size:12px;}
+  .set-done{width:32px;height:32px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all 0.15s;user-select:none;}
+  .set-done.checked{background:var(--success);border-color:var(--success);color:#000;}
+  .prev-best{font-size:10px;color:var(--accent2);margin-top:4px;padding-left:40px;}
+  .abs-badge{display:inline-block;background:rgba(232,255,62,0.1);border:1px solid var(--accent);color:var(--accent);font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;padding:2px 7px;border-radius:4px;text-transform:uppercase;margin-bottom:14px;}
+  .section-title{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:-0.5px;margin-bottom:14px;margin-top:8px;}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;}
+  .stat-value{font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:900;line-height:1;color:var(--accent);}
+  .stat-unit{font-size:14px;font-weight:400;color:var(--muted);}
+  .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+  .progress-bar-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;}
+  .pb-header{display:flex;justify-content:space-between;margin-bottom:8px;}
+  .pb-name{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;}
+  .pb-val{font-size:13px;color:var(--accent);font-weight:500;}
+  .pb-track{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+  .pb-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:3px;transition:width 0.4s ease;}
+  .nutrition-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px;}
+  .macros-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;}
+  .macro-card{background:var(--surface2);border-radius:8px;padding:12px 8px;text-align:center;}
+  .macro-val{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:900;line-height:1;}
+  .macro-unit{font-size:12px;color:var(--muted);}
+  .macro-name{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
+  .protein{color:var(--accent);}.carbs{color:var(--accent2);}.fats{color:#a78bfa;}
+  .nutrition-tip{background:var(--surface2);border-left:3px solid var(--accent);padding:12px 14px;border-radius:0 8px 8px 0;font-size:13px;line-height:1.6;color:#ccc;margin-bottom:10px;}
+  .nutrition-tip strong{color:var(--text);}
+  .meal-block{border-top:1px solid var(--border);padding-top:12px;margin-top:12px;}
+  .meal-title{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px;}
+  .meal-item{font-size:13px;color:#bbb;padding:3px 0;display:flex;justify-content:space-between;}
+  .meal-cals{color:var(--muted);font-size:12px;}
+  .settings-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+  .settings-label{font-size:14px;font-weight:500;}
+  .settings-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .settings-input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:14px;width:90px;text-align:center;font-family:'Barlow',sans-serif;}
+  .settings-input:focus{outline:none;border-color:var(--accent);}
+  .save-btn{width:100%;padding:14px;background:var(--accent);color:#000;border:none;border-radius:10px;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:900;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-top:8px;transition:opacity 0.15s;}
+  .save-btn:active{opacity:0.8;}
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:200;}
+  .bnav-item{flex:1;padding:10px 4px 12px;text-align:center;cursor:pointer;user-select:none;transition:color 0.15s;color:var(--muted);}
+  .bnav-item.active{color:var(--accent);}
+  .bnav-icon{font-size:20px;}
+  .bnav-label{font-size:9px;text-transform:uppercase;letter-spacing:1px;margin-top:2px;font-family:'Barlow Condensed',sans-serif;font-weight:700;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">LIFT<span>LOG</span></div>
+    <div class="week-label">5-Day PPL Split</div>
+  </div>
+  <div style="text-align:right">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;color:var(--accent)" id="totalSetsDisplay">0</div>
+    <div class="week-label">sets logged</div>
+  </div>
+</header>
+
+<div class="bottom-nav">
+  <div class="bnav-item active" id="bnav-workout" onclick="showPage('workout',this)">
+    <div class="bnav-icon">🏋️</div><div class="bnav-label">Workout</div>
+  </div>
+  <div class="bnav-item" id="bnav-progress" onclick="showPage('progress',this)">
+    <div class="bnav-icon">📈</div><div class="bnav-label">Progress</div>
+  </div>
+  <div class="bnav-item" id="bnav-nutrition" onclick="showPage('nutrition',this)">
+    <div class="bnav-icon">🥩</div><div class="bnav-label">Nutrition</div>
+  </div>
+  <div class="bnav-item" id="bnav-settings" onclick="showPage('settings',this)">
+    <div class="bnav-icon">⚙️</div><div class="bnav-label">Tips</div>
+  </div>
+</div>
+
+<!-- WORKOUT PAGE -->
+<div class="page active" id="page-workout">
+  <div class="day-strip" id="dayStrip"></div>
+  <div id="workoutContent"></div>
+</div>
+
+<!-- PROGRESS PAGE -->
+<div class="page" id="page-progress">
+  <div class="section-title">Your Stats</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="statWeight">190<span class="stat-unit">lb</span></div>
+      <div class="stat-label">Body Weight</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">+<span id="gainVal">0</span><span class="stat-unit">lb</span></div>
+      <div class="stat-label">Total Gained</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statSets2">0</div>
+      <div class="stat-label">Sets Logged</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="statDays">0</div>
+      <div class="stat-label">Days Trained</div>
+    </div>
+  </div>
+  <div class="section-title">Big 4 PRs</div>
+  <div class="progress-bar-wrap">
+    <div class="pb-header"><div class="pb-name">Squat</div><div class="pb-val" id="squatMax">— lbs</div></div>
+    <div class="pb-track"><div class="pb-fill" id="squatBar" style="width:0%"></div></div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="pb-header"><div class="pb-name">Deadlift</div><div class="pb-val" id="deadMax">— lbs</div></div>
+    <div class="pb-track"><div class="pb-fill" id="deadBar" style="width:0%"></div></div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="pb-header"><div class="pb-name">Bench Press</div><div class="pb-val" id="benchMax">— lbs</div></div>
+    <div class="pb-track"><div class="pb-fill" id="benchBar" style="width:0%"></div></div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="pb-header"><div class="pb-name">Overhead Press</div><div class="pb-val" id="ohpMax">— lbs</div></div>
+    <div class="pb-track"><div class="pb-fill" id="ohpBar" style="width:0%"></div></div>
+  </div>
+  <div style="margin-top:16px">
+    <div class="section-title">Log Weight</div>
+    <div class="settings-row">
+      <div><div class="settings-label">Current Weight</div><div class="settings-sub">Track your gains</div></div>
+      <input class="settings-input" type="number" id="weightInput" placeholder="lbs" value="190">
+    </div>
+    <button class="save-btn" onclick="saveWeight()">Update Weight</button>
+  </div>
+</div>
+
+<!-- NUTRITION PAGE -->
+<div class="page" id="page-nutrition">
+  <div class="section-title">Daily Targets</div>
+  <div class="nutrition-card">
+    <div style="text-align:center;margin-bottom:4px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:48px;font-weight:900;color:var(--accent);line-height:1">3,400</div>
+      <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:2px">Calories / Day</div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:16px">Lean bulk surplus for 6'6" / 190 lb</div>
+    <div class="macros-row">
+      <div class="macro-card"><div class="macro-val protein">195<span class="macro-unit">g</span></div><div class="macro-name">Protein</div></div>
+      <div class="macro-card"><div class="macro-val carbs">400<span class="macro-unit">g</span></div><div class="macro-name">Carbs</div></div>
+      <div class="macro-card"><div class="macro-val fats">90<span class="macro-unit">g</span></div><div class="macro-name">Fats</div></div>
+    </div>
+  </div>
+  <div class="nutrition-tip"><strong>Your frame needs volume.</strong> At 6'6" you have more muscle mass to feed than average. Don't skip carbs — they fuel progressive overload.</div>
+  <div class="nutrition-tip"><strong>Protein timing.</strong> Hit 40–50g within 1 hour post-workout. Distribute the rest across 4–5 meals.</div>
+  <div class="nutrition-tip"><strong>Hydration.</strong> ~190 oz / 5.6 liters daily. Non-negotiable for growth and performance.</div>
+  <div class="nutrition-card" style="margin-top:14px">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:900;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Sample Meal Plan</div>
+    <div class="meal-block"><div class="meal-title">🌅 Breakfast</div>
+      <div class="meal-item"><span>5 whole eggs + 3 whites</span><span class="meal-cals">~350 kcal</span></div>
+      <div class="meal-item"><span>2 cups oats w/ banana</span><span class="meal-cals">~520 kcal</span></div>
+    </div>
+    <div class="meal-block"><div class="meal-title">🏋️ Pre-Workout</div>
+      <div class="meal-item"><span>Rice + chicken or ground beef (8oz)</span><span class="meal-cals">~650 kcal</span></div>
+    </div>
+    <div class="meal-block"><div class="meal-title">💪 Post-Workout</div>
+      <div class="meal-item"><span>Protein shake + 2 bananas</span><span class="meal-cals">~400 kcal</span></div>
+    </div>
+    <div class="meal-block"><div class="meal-title">🍽️ Dinner</div>
+      <div class="meal-item"><span>Salmon or steak (8–10oz)</span><span class="meal-cals">~500 kcal</span></div>
+      <div class="meal-item"><span>Sweet potato + greens</span><span class="meal-cals">~300 kcal</span></div>
+    </div>
+    <div class="meal-block"><div class="meal-title">🌙 Before Bed</div>
+      <div class="meal-item"><span>Cottage cheese or casein shake</span><span class="meal-cals">~200 kcal</span></div>
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+      <span>Total</span><span style="color:var(--accent);font-weight:600">~2,920 kcal + snacks to reach 3,400</span>
+    </div>
+  </div>
+</div>
+
+<!-- TIPS PAGE -->
+<div class="page" id="page-settings">
+  <div class="section-title">Profile</div>
+  <div class="settings-row"><div><div class="settings-label">Height</div><div class="settings-sub">Long levers — adjust form accordingly</div></div><div style="color:var(--accent);font-family:'Barlow Condensed',sans-serif;font-weight:900">6'6"</div></div>
+  <div class="settings-row"><div><div class="settings-label">Starting Weight</div><div class="settings-sub">Baseline</div></div><div style="color:var(--accent);font-family:'Barlow Condensed',sans-serif;font-weight:900">190 lb</div></div>
+  <div class="settings-row"><div><div class="settings-label">Goal</div></div><div style="color:var(--accent);font-family:'Barlow Condensed',sans-serif;font-weight:900">SIZE + STRENGTH</div></div>
+  <div class="section-title" style="margin-top:16px">Overload Rules</div>
+  <div class="nutrition-tip"><strong>Add weight when</strong> you hit the top of your rep range for all sets with clean form. +5 lbs lower body, +2.5 lbs upper body.</div>
+  <div class="nutrition-tip"><strong>Deload every 4–6 weeks.</strong> Drop to 60% of working weight for one full week. Prevents injury, resets CNS.</div>
+  <div class="nutrition-tip"><strong>6'6" form notes:</strong> Widen your squat stance, slight forward lean is normal. Wider grip on bench reduces shoulder strain. Full ROM on every rep — your range is your advantage.</div>
+  <div class="nutrition-tip"><strong>Sleep 8+ hours.</strong> You grow outside the gym. Growth hormone peaks during deep sleep. This is non-negotiable at your stage.</div>
+  <button class="save-btn" onclick="resetData()" style="background:var(--danger);margin-top:20px">Reset All Logged Data</button>
+</div>
+
+<script>
+const DAYS=[
+  {short:'MON',type:'push',title:'PUSH',sub:'Shoulders · Triceps · Chest',abs:true,exercises:[
+    {name:'Barbell Overhead Press',sets:4,reps:'5',key:'ohp'},
+    {name:'Incline Dumbbell Press',sets:3,reps:'8–10'},
+    {name:'Cable Lateral Raise',sets:3,reps:'12–15'},
+    {name:'Dumbbell Front Raise',sets:3,reps:'12'},
+    {name:'Tricep Rope Pushdown',sets:3,reps:'12–15'},
+    {name:'Overhead Tricep Extension',sets:3,reps:'10–12'},
+    {name:'🔥 Hanging Knee Raises',sets:3,reps:'15',isAbs:true},
+    {name:'🔥 Plank',sets:3,reps:'45s',isAbs:true},
+  ]},
+  {short:'TUE',type:'pull',title:'PULL',sub:'Back · Biceps',exercises:[
+    {name:'Deadlift',sets:4,reps:'5',key:'dead'},
+    {name:'Weighted Pull-ups',sets:4,reps:'6–8'},
+    {name:'Seated Cable Row',sets:3,reps:'10–12'},
+    {name:'Single-arm DB Row',sets:3,reps:'10 ea.'},
+    {name:'Face Pulls',sets:3,reps:'15'},
+    {name:'EZ Bar Curl',sets:3,reps:'10–12'},
+    {name:'Hammer Curl',sets:3,reps:'12'},
+  ]},
+  {short:'WED',type:'legs',title:'LEGS',sub:'Quads · Hamstrings · Calves',abs:true,exercises:[
+    {name:'Barbell Back Squat',sets:4,reps:'5',key:'squat'},
+    {name:'Romanian Deadlift',sets:3,reps:'10–12'},
+    {name:'Leg Press',sets:3,reps:'12'},
+    {name:'Walking Lunge',sets:3,reps:'12 ea.'},
+    {name:'Leg Curl',sets:3,reps:'12–15'},
+    {name:'Standing Calf Raise',sets:4,reps:'15–20'},
+    {name:'🔥 Cable Crunch',sets:3,reps:'15',isAbs:true},
+    {name:'🔥 Dead Bug',sets:3,reps:'10 ea.',isAbs:true},
+  ]},
+  {short:'THU',type:'rest',title:'REST',sub:'Active Recovery — walk, stretch, foam roll'},
+  {short:'FRI',type:'chest_back',title:'CHEST + BACK',sub:'Strength Day',exercises:[
+    {name:'Flat Barbell Bench Press',sets:4,reps:'6–8',key:'bench'},
+    {name:'Incline Cable Fly',sets:3,reps:'12–15'},
+    {name:'Chest Dip (weighted)',sets:3,reps:'8–10'},
+    {name:'Lat Pulldown',sets:4,reps:'8–10'},
+    {name:'T-Bar Row',sets:3,reps:'10–12'},
+    {name:'Straight-arm Pulldown',sets:3,reps:'12–15'},
+  ]},
+  {short:'SAT',type:'arms',title:'ARMS',sub:'Biceps · Triceps',exercises:[
+    {name:'Close-grip Bench Press',sets:3,reps:'8–10'},
+    {name:'EZ Bar Preacher Curl',sets:3,reps:'10–12'},
+    {name:'Cable Tricep Pushdown',sets:3,reps:'12–15'},
+    {name:'Incline Dumbbell Curl',sets:3,reps:'12'},
+    {name:'Skull Crushers',sets:3,reps:'10–12'},
+    {name:'Concentration Curl',sets:3,reps:'12–15'},
+  ]},
+  {short:'SUN',type:'rest',title:'REST',sub:'Full Recovery Day'},
+];
+
+let dayIndex=new Date().getDay();
+dayIndex=dayIndex===0?6:dayIndex-1;
+
+let D=JSON.parse(localStorage.getItem('ll2')||'{}');
+if(!D.sets)D.sets={};
+if(!D.maxLifts)D.maxLifts={};
+if(!D.weight)D.weight=190;
+if(!D.startWeight)D.startWeight=190;
+if(!D.totalSets)D.totalSets=0;
+if(!D.daysDone)D.daysDone=0;
+
+function sv(){localStorage.setItem('ll2',JSON.stringify(D));document.getElementById('totalSetsDisplay').textContent=D.totalSets;}
+
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='progress')updateProgress();
+}
+
+function buildStrip(){
+  const strip=document.getElementById('dayStrip');
+  strip.innerHTML='';
+  DAYS.forEach((d,i)=>{
+    const btn=document.createElement('div');
+    btn.className='day-btn'+(d.type==='rest'?' rest':'')+(i===dayIndex?' active':'');
+    btn.innerHTML=`<span>${d.short}</span><span class="day-name">${d.title.split(' ')[0]}</span>`;
+    btn.onclick=()=>{dayIndex=i;buildStrip();renderDay();};
+    strip.appendChild(btn);
+  });
+}
+
+function renderDay(){
+  const day=DAYS[dayIndex];
+  const c=document.getElementById('workoutContent');
+  if(day.type==='rest'){
+    c.innerHTML=`<div class="rest-card"><div class="rest-icon">${day.sub.includes('Full')?'😴':'🚶'}</div><h3>${day.title}</h3><p>${day.sub}</p></div>`;
+    return;
+  }
+  let h=`<div class="workout-title">${day.title}</div><div class="workout-sub">${day.sub}</div>`;
+  if(day.abs)h+=`<div class="abs-badge">⚡ Abs Included</div>`;
+  day.exercises.forEach((ex,ei)=>{
+    const k=`d${dayIndex}_e${ei}`;
+    const stored=D.sets[k]||{};
+    h+=`<div class="exercise-block" id="eb_${k}">
+      <div class="exercise-header" onclick="toggleEx('${k}')">
+        <div class="exercise-name">${ex.name}</div>
+        <div class="exercise-meta">${ex.sets}×${ex.reps}</div>
+        <div class="expand-icon">▾</div>
+      </div>
+      <div class="set-log">
+        <div class="set-col-labels"><div class="col-label">Set</div><div class="col-label">Weight</div><div class="col-label">Reps</div><div class="col-label">✓</div></div>`;
+    for(let s=1;s<=ex.sets;s++){
+      const sk=`s${s}`;const sv2=stored[sk]||{};
+      h+=`<div class="set-row">
+        <div class="set-label">${s}</div>
+        <input class="set-input" type="number" placeholder="lbs" value="${sv2.w||''}" onchange="logSet('${k}','${sk}','w',this.value,'${ex.key||''}')">
+        <input class="set-input" type="number" placeholder="${ex.reps}" value="${sv2.r||''}" onchange="logSet('${k}','${sk}','r',this.value,'')">
+        <div class="set-done${sv2.done?' checked':''}" id="chk_${k}_${sk}" onclick="toggleDone('${k}','${sk}')">${sv2.done?'✓':''}</div>
+      </div>`;
+    }
+    if(ex.key&&D.maxLifts[ex.key])h+=`<div class="prev-best">🏆 PR: ${D.maxLifts[ex.key]} lbs</div>`;
+    h+=`</div></div>`;
+  });
+  c.innerHTML=h;
+}
+
+function toggleEx(k){document.getElementById('eb_'+k).classList.toggle('open');}
+
+function logSet(ek,sk,field,val,liftKey){
+  if(!D.sets[ek])D.sets[ek]={};
+  if(!D.sets[ek][sk])D.sets[ek][sk]={};
+  D.sets[ek][sk][field]=val;
+  if(liftKey&&field==='w'&&val){
+    const n=parseFloat(val);
+    if(!D.maxLifts[liftKey]||n>D.maxLifts[liftKey])D.maxLifts[liftKey]=n;
+  }
+  sv();
+}
+
+function toggleDone(ek,sk){
+  if(!D.sets[ek])D.sets[ek]={};
+  if(!D.sets[ek][sk])D.sets[ek][sk]={};
+  const cur=D.sets[ek][sk].done||false;
+  D.sets[ek][sk].done=!cur;
+  const el=document.getElementById(`chk_${ek}_${sk}`);
+  el.classList.toggle('checked');el.textContent=!cur?'✓':'';
+  D.totalSets=Math.max(0,D.totalSets+(!cur?1:-1));
+  sv();
+}
+
+function updateProgress(){
+  document.getElementById('statWeight').innerHTML=D.weight+'<span class="stat-unit">lb</span>';
+  document.getElementById('gainVal').textContent=Math.max(0,(D.weight-D.startWeight).toFixed(1));
+  document.getElementById('statSets2').textContent=D.totalSets;
+  document.getElementById('statDays').textContent=D.daysDone;
+  const goals={squat:300,dead:400,bench:225,ohp:150};
+  ['squat','dead','bench','ohp'].forEach(k=>{
+    const v=D.maxLifts[k]||0;
+    const pct=Math.min(100,(v/goals[k])*100);
+    const el=document.getElementById(k+'Max');
+    const bar=document.getElementById(k+'Bar');
+    if(el)el.textContent=v?v+' lbs':'— lbs';
+    if(bar)bar.style.width=pct+'%';
+  });
+  document.getElementById('weightInput').value=D.weight;
+}
+
+function saveWeight(){
+  const v=parseFloat(document.getElementById('weightInput').value);
+  if(v&&v>100){D.weight=v;sv();updateProgress();alert('Weight updated!');}
+}
+
+function resetData(){
+  if(confirm('Reset all logged data?')){
+    D={sets:{},maxLifts:{},weight:190,startWeight:190,totalSets:0,daysDone:0};
+    sv();renderDay();
+  }
+}
+
+buildStrip();renderDay();document.getElementById('totalSetsDisplay').textContent=D.totalSets;
+</script>
+</body>
+</html>
